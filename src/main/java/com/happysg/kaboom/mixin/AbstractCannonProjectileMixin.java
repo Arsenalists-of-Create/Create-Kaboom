@@ -1,6 +1,7 @@
 package com.happysg.kaboom.mixin;
 
 import com.happysg.kaboom.block.aerialBombs.baseTypes.AerialBombProjectile;
+import com.happysg.kaboom.block.missiles.MissileEntity;
 import com.happysg.kaboom.interception.InterceptableOrdnance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
@@ -16,6 +17,10 @@ public abstract class AbstractCannonProjectileMixin {
     @Inject(method = "canHitEntity", at = @At("HEAD"), cancellable = true, remap = false)
     private void createKaboom$allowInterceptableOrdnanceCollision(Entity target,
                                                                    CallbackInfoReturnable<Boolean> cir) {
+        if (target instanceof MissileEntity missile && missile.getWarhead() == (Object) this) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (!((Object) this instanceof InterceptableOrdnance)
                 && target instanceof InterceptableOrdnance
                 && target.isAlive()) {
