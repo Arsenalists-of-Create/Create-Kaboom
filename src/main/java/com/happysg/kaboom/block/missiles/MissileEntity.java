@@ -145,7 +145,6 @@ public class MissileEntity extends OrientedContraptionEntity implements MissileN
    @Nullable
    private Vec3 resolvedPosThisTick = null;
    private final Set<Long> forcedChunks = new HashSet<>();
-   @OnlyIn(Dist.CLIENT)
    private boolean spawnedThrusterParticle = false;
    private int fuelMb;
    private int fuelCapacityMb;
@@ -942,6 +941,7 @@ public class MissileEntity extends OrientedContraptionEntity implements MissileN
       }
    }
 
+   @OnlyIn(Dist.CLIENT)
    public void applyLocalTransforms(PoseStack stack, float partialTicks) {
       stack.translate(-0.5F, 0.0F, -0.5F);
       TransformStack tstack = (TransformStack)((PoseTransformStack)TransformStack.of(stack).nudge(this.getId())).center();
@@ -1527,7 +1527,7 @@ public class MissileEntity extends OrientedContraptionEntity implements MissileN
                ((AbstractProjectileAccessor)this.warhead)
                   .invokeImpact(new EntityHitResult(entity), new ImpactResult(KinematicOutcome.PENETRATE, this.warhead.getProjectileMass() <= 0.0F), wctx);
             }
-            EntityDamagePropertiesComponent props = this.warhead.getDamageProperties();
+            EntityDamagePropertiesComponent props = this.warhead == null ? null : this.warhead.getDamageProperties();
             if (props != null) {
                entity.setDeltaMovement(this.getDeltaMovement().scale((double)props.knockback()));
                DamageSource source = this.indirectArtilleryFire(props.ignoresEntityArmor());
@@ -1548,16 +1548,24 @@ public class MissileEntity extends OrientedContraptionEntity implements MissileN
 
    protected DamageSource getDamage() {
       boolean bypassesArmor = false;
-      if (this.warhead != null) {
+      if (this.warhead != null && this.warhead.getDamageProperties() != null) {
          bypassesArmor = this.warhead.getDamageProperties().ignoresEntityArmor();
       }
 
       return new CannonDamageSource(CannonDamageSource.getDamageRegistry(this.level()).getHolderOrThrow(CBCDamageTypes.CANNON_PROJECTILE), bypassesArmor);
    }
 
+   public AbstractBigCannonProjectile getWarhead() {
+      return this.warhead;
+   }
+
    protected void tickWarhead() {
       if (this.contraption != null && this.warhead != null && this.warheadpos != null) {
          if (this.warhead instanceof FuzedBigCannonProjectile fuzed) {
+            fuzed.xOld = fuzed.getX();
+            fuzed.yOld = fuzed.getY();
+            fuzed.zOld = fuzed.getZ();
+            fuzed.tickCount = this.tickCount;
             fuzed.setPos(this.toGlobalVector(Vec3.atCenterOf(this.warheadpos), 0.0F));
             fuzed.setDeltaMovement(this.getDeltaMovement());
             FuzeMixin acc = (FuzeMixin)fuzed;
